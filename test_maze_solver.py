@@ -1,6 +1,11 @@
 import unittest
 
-from maze_solver import Stack, parse_maze
+import maze_solver
+from maze_solver import Stack, parse_maze, solve
+
+SMALL = "S.E"
+BLOCKED = "S#E"
+SQUARE = "S..\n.#.\n..E"
 
 
 class StackTests(unittest.TestCase):
@@ -29,6 +34,32 @@ class StackTests(unittest.TestCase):
         s.push((0, 1))
         self.assertEqual(s.search((0, 1)), 1)
         self.assertEqual(s.search((5, 5)), -1)
+
+
+class SolverTests(unittest.TestCase):
+    def test_5_default_maze_solved(self):
+        grid, start, end = parse_maze(maze_solver.DEFAULT_MAZE)
+        path, stats = solve(grid, start, end)
+        self.assertEqual(len(path) - 1, 38)
+        self.assertEqual(stats["backtracks"], 96)
+        self.assertEqual(path[0], start)
+        self.assertEqual(path[-1], end)
+
+    def test_6_no_path(self):
+        grid, start, end = parse_maze(BLOCKED)
+        path, stats = solve(grid, start, end)
+        self.assertIsNone(path)
+
+    def test_7_smallest_maze(self):
+        grid, start, end = parse_maze(SMALL)
+        path, stats = solve(grid, start, end)
+        self.assertEqual(path, [(0, 0), (0, 1), (0, 2)])
+        self.assertEqual(stats["backtracks"], 0)
+
+    def test_8_open_square_has_shortest_length_four(self):
+        grid, start, end = parse_maze(SQUARE)
+        path, stats = solve(grid, start, end)
+        self.assertEqual(len(path) - 1, 4)
 
 
 class InputCheckTests(unittest.TestCase):

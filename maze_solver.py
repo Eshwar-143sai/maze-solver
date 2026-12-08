@@ -90,3 +90,42 @@ def parse_maze(text):
 
 def is_open(grid, r, c):
     return 0 <= r < len(grid) and 0 <= c < len(grid[r]) and grid[r][c] != "#"
+
+
+def solve(grid, start, end):
+    stack = Stack(len(grid) * len(grid[0]))
+    stack.push(start)
+    visited = {start}
+    pushes, backtracks = 1, 0
+
+    while not stack.is_empty():
+        r, c = stack.peek()
+        if (r, c) == end:
+            stats = {"pushes": pushes, "backtracks": backtracks, "visited": len(visited)}
+            return stack.to_list(), stats
+
+        moved = False
+        for dr, dc in DIRECTIONS.values():
+            nr, nc = r + dr, c + dc
+            if is_open(grid, nr, nc) and (nr, nc) not in visited:
+                visited.add((nr, nc))
+                stack.push((nr, nc))
+                pushes += 1
+                moved = True
+                break
+        if not moved:
+            stack.pop()
+            backtracks += 1
+
+    return None, {"pushes": pushes, "backtracks": backtracks, "visited": len(visited)}
+
+
+def render(grid, cells, start, end):
+    out = [row[:] for row in grid]
+    for r, c in cells:
+        if (r, c) not in (start, end):
+            out[r][c] = "*"
+    if cells and cells[-1] not in (start, end):
+        r, c = cells[-1]
+        out[r][c] = "@"
+    return "\n".join("".join(row) for row in out)
