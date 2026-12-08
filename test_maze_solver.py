@@ -1,6 +1,6 @@
 import unittest
 
-from maze_solver import Stack
+from maze_solver import Stack, parse_maze
 
 
 class StackTests(unittest.TestCase):
@@ -29,6 +29,20 @@ class StackTests(unittest.TestCase):
         s.push((0, 1))
         self.assertEqual(s.search((0, 1)), 1)
         self.assertEqual(s.search((5, 5)), -1)
+
+
+class InputCheckTests(unittest.TestCase):
+    def test_9_missing_exit(self):
+        with self.assertRaises(ValueError):
+            parse_maze("S..")
+
+    def test_10_invalid_character(self):
+        with self.assertRaises(ValueError):
+            parse_maze("S.X")
+
+    def test_11_uneven_rows(self):
+        with self.assertRaises(ValueError):
+            parse_maze("S..\n.E")
 
 
 if __name__ == "__main__":

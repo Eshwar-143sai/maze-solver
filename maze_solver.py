@@ -1,3 +1,24 @@
+DIRECTIONS = {"U": (-1, 0), "R": (0, 1), "D": (1, 0), "L": (0, -1)}
+
+DEFAULT_MAZE = """
+#####################
+#S..#.....#.......#.#
+###.#.#####.###.#.#.#
+#.#.#...#...#...#.#.#
+#.#.#.#.#.###.###.#.#
+#.#.#.#.#.#.#.#.....#
+#.#.#.#.#.#.#.#######
+#.#.#.#.#...#.#.....#
+#.#.###.###.#.#.###.#
+#.#.#.....#.#.....#.#
+#.#.#.#####.#######.#
+#...#.......#.......#
+#.###########.#####.#
+#.............#....E#
+#####################
+"""
+
+
 class Stack:
     def __init__(self, capacity):
         if capacity < 1:
@@ -46,3 +67,26 @@ class Stack:
     def clear(self):
         while not self.is_empty():
             self.pop()
+
+
+def parse_maze(text):
+    lines = [line.strip() for line in text.strip().splitlines() if line.strip()]
+    if not lines:
+        raise ValueError("The maze is empty.")
+    width = len(lines[0])
+    for line in lines:
+        if len(line) != width:
+            raise ValueError("Every maze row must have the same length.")
+        for ch in line:
+            if ch not in "#.SE":
+                raise ValueError("Invalid character '" + ch + "'. Use only # . S E")
+    grid = [list(line) for line in lines]
+    starts = [(r, c) for r in range(len(grid)) for c in range(width) if grid[r][c] == "S"]
+    ends = [(r, c) for r in range(len(grid)) for c in range(width) if grid[r][c] == "E"]
+    if len(starts) != 1 or len(ends) != 1:
+        raise ValueError("The maze needs exactly one 'S' and exactly one 'E'.")
+    return grid, starts[0], ends[0]
+
+
+def is_open(grid, r, c):
+    return 0 <= r < len(grid) and 0 <= c < len(grid[r]) and grid[r][c] != "#"
