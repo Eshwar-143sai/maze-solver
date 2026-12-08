@@ -129,3 +129,57 @@ def render(grid, cells, start, end):
         r, c = cells[-1]
         out[r][c] = "@"
     return "\n".join("".join(row) for row in out)
+
+
+class MazeWalk:
+    def __init__(self, text):
+        self.grid, self.start, self.end = parse_maze(text)
+        self.stack = Stack(len(self.grid) * len(self.grid[0]))
+
+    def begin(self):
+        self.stack.clear()
+        self.stack.push(self.start)
+
+    def move(self, key):
+        key = key.strip().upper()
+        if key not in DIRECTIONS:
+            raise ValueError("Invalid direction. Enter U, R, D or L.")
+        r, c = self.stack.peek()
+        dr, dc = DIRECTIONS[key]
+        nr, nc = r + dr, c + dc
+        if not is_open(self.grid, nr, nc):
+            raise ValueError("Blocked: that cell is a wall or outside the maze.")
+        if self.stack.search((nr, nc)) != -1:
+            raise ValueError("That cell is already on your path.")
+        self.stack.push((nr, nc))
+        return (nr, nc)
+
+    def undo(self):
+        return self.stack.pop()
+
+    def current(self):
+        return self.stack.peek()
+
+    def path(self):
+        if self.stack.is_empty():
+            raise IndexError("The stack is empty.")
+        return self.stack.to_list()
+
+    def search(self, r, c):
+        if self.stack.is_empty():
+            raise IndexError("The stack is empty.")
+        return self.stack.search((r, c))
+
+    def reached_end(self):
+        return not self.stack.is_empty() and self.stack.peek() == self.end
+
+    def auto_solve(self):
+        path, stats = solve(self.grid, self.start, self.end)
+        self.stack.clear()
+        if path is not None:
+            for cell in path:
+                self.stack.push(cell)
+        return path, stats
+
+    def render(self):
+        return render(self.grid, self.stack.to_list(), self.start, self.end)

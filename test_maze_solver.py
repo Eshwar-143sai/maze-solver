@@ -1,7 +1,7 @@
 import unittest
 
 import maze_solver
-from maze_solver import Stack, parse_maze, solve
+from maze_solver import MazeWalk, Stack, parse_maze, solve
 
 SMALL = "S.E"
 BLOCKED = "S#E"
@@ -74,6 +74,28 @@ class InputCheckTests(unittest.TestCase):
     def test_11_uneven_rows(self):
         with self.assertRaises(ValueError):
             parse_maze("S..\n.E")
+
+    def test_12_invalid_direction(self):
+        walk = MazeWalk(SMALL)
+        walk.begin()
+        with self.assertRaises(ValueError):
+            walk.move("X")
+
+    def test_13_move_into_wall(self):
+        walk = MazeWalk(BLOCKED)
+        walk.begin()
+        with self.assertRaises(ValueError):
+            walk.move("R")
+
+    def test_14_move_on_empty_stack(self):
+        walk = MazeWalk(SMALL)
+        with self.assertRaises(IndexError):
+            walk.move("R")
+
+    def test_15_undo_on_empty_stack(self):
+        walk = MazeWalk(SMALL)
+        with self.assertRaises(IndexError):
+            walk.undo()
 
 
 if __name__ == "__main__":
