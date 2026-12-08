@@ -1,4 +1,6 @@
+import io
 import unittest
+from unittest.mock import patch
 
 import maze_solver
 from maze_solver import MazeWalk, Stack, parse_maze, solve
@@ -6,6 +8,14 @@ from maze_solver import MazeWalk, Stack, parse_maze, solve
 SMALL = "S.E"
 BLOCKED = "S#E"
 SQUARE = "S..\n.#.\n..E"
+
+
+def run_menu(inputs):
+    buffer = io.StringIO()
+    with patch("builtins.input", side_effect=inputs), patch("sys.stdout", buffer), \
+            patch("sys.argv", ["maze_solver.py"]):
+        maze_solver.main()
+    return buffer.getvalue()
 
 
 class StackTests(unittest.TestCase):
@@ -96,6 +106,28 @@ class InputCheckTests(unittest.TestCase):
         walk = MazeWalk(SMALL)
         with self.assertRaises(IndexError):
             walk.undo()
+
+
+class MenuTests(unittest.TestCase):
+    def test_16_invalid_menu_choice(self):
+        output = run_menu(["abc", "0"])
+        self.assertIn("Invalid choice. Enter a number from 0 to 9.", output)
+        self.assertIn("Goodbye!", output)
+
+    def test_17_empty_stack_message(self):
+        output = run_menu(["4", "0"])
+        self.assertIn("The stack is empty. Choose option 2", output)
+
+    def test_18_manual_walk_and_undo(self):
+        output = run_menu(["2", "3", "R", "5", "4", "5", "0"])
+        self.assertIn("Moved to (1, 2)", output)
+        self.assertIn("Current cell: (1, 2)", output)
+        self.assertIn("Backtracked from (1, 2)", output)
+        self.assertIn("Current cell: (1, 1)", output)
+
+    def test_19_blocked_move_message(self):
+        output = run_menu(["2", "3", "U", "0"])
+        self.assertIn("Blocked: that cell is a wall or outside the maze.", output)
 
 
 if __name__ == "__main__":

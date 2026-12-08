@@ -1,3 +1,5 @@
+import sys
+
 DIRECTIONS = {"U": (-1, 0), "R": (0, 1), "D": (1, 0), "L": (0, -1)}
 
 DEFAULT_MAZE = """
@@ -17,6 +19,22 @@ DEFAULT_MAZE = """
 #.............#....E#
 #####################
 """
+
+MENU = """
+===== Maze Solver (Backtracking) =====
+1. Display maze
+2. Begin / reset walk (push S)
+3. Move (push U/R/D/L)
+4. Undo move (pop / backtrack)
+5. Show current cell (peek)
+6. Display path (stack contents)
+7. Search a cell in the path
+8. Auto-solve with backtracking
+9. Load maze from file
+0. Exit
+"""
+
+EMPTY_HINT = "The stack is empty. Choose option 2 to begin the walk first."
 
 
 class Stack:
@@ -183,3 +201,124 @@ class MazeWalk:
 
     def render(self):
         return render(self.grid, self.stack.to_list(), self.start, self.end)
+
+
+def read_line(prompt):
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return "0"
+
+
+def load_text(filename):
+    if filename is None:
+        return DEFAULT_MAZE
+    with open(filename) as f:
+        return f.read()
+
+
+def parse_cell(text):
+    parts = text.split()
+    if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+        raise ValueError("Enter two whole numbers: row column (for example: 1 3).")
+    return int(parts[0]), int(parts[1])
+
+
+def main():
+    filename = sys.argv[1] if len(sys.argv) > 1 else None
+    try:
+        walk = MazeWalk(load_text(filename))
+    except OSError:
+        print("Cannot open the maze file.")
+        return
+    except ValueError as error:
+        print("Invalid maze:", error)
+        return
+
+    while True:
+        print(MENU)
+        choice = read_line("Enter your choice: ")
+
+        if choice == "1":
+            print(walk.render())
+
+        elif choice == "2":
+            walk.begin()
+            print("Walk started at S", walk.start)
+
+        elif choice == "3":
+            try:
+                cell = walk.move(read_line("Direction (U/R/D/L): "))
+                print("Moved to", cell)
+                if walk.reached_end():
+                    print("You reached the exit! Steps taken:", walk.stack.size() - 1)
+            except IndexError:
+                print(EMPTY_HINT)
+            except (ValueError, OverflowError) as error:
+                print(error)
+
+        elif choice == "4":
+            try:
+                print("Backtracked from", walk.undo())
+            except IndexError:
+                print(EMPTY_HINT)
+
+        elif choice == "5":
+            try:
+                print("Current cell:", walk.current())
+            except IndexError:
+                print(EMPTY_HINT)
+
+        elif choice == "6":
+            try:
+                cells = walk.path()
+                print("Path (bottom to top):", cells)
+                print("Stack size:", len(cells))
+                print(walk.render())
+            except IndexError:
+                print(EMPTY_HINT)
+
+        elif choice == "7":
+            try:
+                row, col = parse_cell(read_line("Cell to search (row column): "))
+                position = walk.search(row, col)
+                if position == -1:
+                    print("Cell", (row, col), "is not on the path.")
+                else:
+                    print("Cell", (row, col), "is on the path at position", position)
+            except IndexError:
+                print(EMPTY_HINT)
+            except ValueError as error:
+                print(error)
+
+        elif choice == "8":
+            path, stats = walk.auto_solve()
+            if path is None:
+                print("No path exists from S to E.")
+            else:
+                print(walk.render())
+                print("Path length :", len(path) - 1, "steps")
+            print("Pushes      :", stats["pushes"])
+            print("Backtracks  :", stats["backtracks"])
+            print("Cells seen  :", stats["visited"])
+
+        elif choice == "9":
+            name = read_line("Maze file name: ")
+            try:
+                walk = MazeWalk(load_text(name))
+                print("Maze loaded.")
+            except OSError:
+                print("Cannot open that file.")
+            except ValueError as error:
+                print("Invalid maze:", error)
+
+        elif choice == "0":
+            print("Goodbye!")
+            break
+
+        else:
+            print("Invalid choice. Enter a number from 0 to 9.")
+
+
+if __name__ == "__main__":
+    main()
